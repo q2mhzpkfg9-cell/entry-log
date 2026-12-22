@@ -155,7 +155,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:13px}
 </header>
 
 <main>
-<!-- ============ きろく ============ -->
+<!-- ============ 記録 ============ -->
 <section class="view on" id="v-new">
   <div class="card">
     <h2><span class="num">1</span>基本</h2>
@@ -189,7 +189,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:13px}
     </div>
     <div class="lbl">15分足（高値・安値の構造）</div>
     <div class="seg" id="f-m15"></div>
-    <div class="lbl">5分足（エントリーの引き金）<span class="note">　複数えらべます</span></div>
+    <div class="lbl">5分足（エントリーの引き金）<span class="note">　複数選べます</span></div>
     <div class="seg" id="f-m5"></div>
     <div class="lbl">確認したこと</div>
     <div class="grid">
@@ -238,19 +238,19 @@ details summary{cursor:pointer;color:var(--sub);font-size:13px}
   <p class="note" style="text-align:center;margin-top:10px">記録はこの端末の中だけに保存されます。採点は自分で決めたルールに合っているかのチェックで、売買のすすめではありません。</p>
 </section>
 
-<!-- ============ いちらん ============ -->
+<!-- ============ 一覧 ============ -->
 <section class="view" id="v-list">
   <div class="filters" id="listFilter">
     <button class="chip on" data-f="all">すべて</button>
     <button class="chip" data-f="jun">順張り</button>
     <button class="chip" data-f="gyaku">逆張り</button>
-    <button class="chip" data-f="open">決済まち</button>
+    <button class="chip" data-f="open">決済待ち</button>
     <button class="chip" data-f="A">A</button><button class="chip" data-f="B">B</button><button class="chip" data-f="C">C</button><button class="chip" data-f="D">D</button>
   </div>
   <div id="list"></div>
 </section>
 
-<!-- ============ ふりかえり ============ -->
+<!-- ============ 振り返り ============ -->
 <section class="view" id="v-stats">
   <div class="card"><h2>全体</h2><div class="kpis" id="kpis"></div></div>
   <div class="card"><h2>順張り と 逆張り</h2><div id="tblType"></div>
@@ -267,7 +267,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:13px}
   <div class="card"><h2>よくある失点</h2><div id="misses"></div></div>
 </section>
 
-<!-- ============ せってい ============ -->
+<!-- ============ 設定 ============ -->
 <section class="view" id="v-set">
   <div class="card">
     <h2>自分のルール</h2>
@@ -280,7 +280,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:13px}
     <h2>AI講評</h2>
     <p class="note" style="margin-top:0">「AIなし」でも、講評ボタンで相談文をコピーしてChatGPTを開けます。APIキーを入れると、アプリの中で講評が返ってきます（キーはこの端末にだけ保存）。</p>
     <div class="grid g2">
-      <label class="f">つかうAI<select id="s-ai"><option value="copy">AIなし（ChatGPTにコピー）</option><option value="claude">Claude API</option><option value="openai">OpenAI API</option></select></label>
+      <label class="f">使うAI<select id="s-ai"><option value="copy">AIなし（ChatGPTにコピー）</option><option value="claude">Claude API</option><option value="openai">OpenAI API</option></select></label>
       <label class="f">モデル<input id="s-model" placeholder="自動"></label>
     </div>
     <label class="f" style="margin-top:10px">APIキー<input type="password" id="s-key" autocomplete="off" placeholder="sk-..."></label>
@@ -298,10 +298,10 @@ details summary{cursor:pointer;color:var(--sub);font-size:13px}
 </main>
 
 <nav class="tabs">
-  <button data-v="new" class="on"><span class="ic">✎</span>きろく</button>
-  <button data-v="list"><span class="ic">☰</span>いちらん</button>
-  <button data-v="stats"><span class="ic">◔</span>ふりかえり</button>
-  <button data-v="set"><span class="ic">⚙</span>せってい</button>
+  <button data-v="new" class="on"><span class="ic">✎</span>記録</button>
+  <button data-v="list"><span class="ic">☰</span>一覧</button>
+  <button data-v="stats"><span class="ic">◔</span>振り返り</button>
+  <button data-v="set"><span class="ic">⚙</span>設定</button>
 </nav>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -315,7 +315,7 @@ const SYMS={MES:{pv:5,tick:.25,name:'MES（マイクロS&P）'},ES:{pv:50,tick:.
 const M15=[
   ['stall_high','高値を更新できず・もみ合い'],['stall_low','安値を更新できず・もみ合い'],
   ['break_low','直近安値を割った'],['break_high','直近高値を抜けた'],
-  ['pullback','押し目・戻りを作っている'],['support','サポート付近'],['resist','レジスタンス付近'],['none','とくになし']
+  ['pullback','押し目・戻りを作っている'],['support','サポート付近'],['resist','レジスタンス付近'],['none','特になし']
 ];
 const M5=[
   ['bear','陰線'],['bull','陽線'],['lower_wick','下ひげが長い'],['upper_wick','上ひげが長い'],['doji','十字'],
@@ -384,7 +384,7 @@ function evaluate(t){
   const items=[];const add=(key,name,max,got,msg)=>items.push({key,name,max,got,msg,st:got>=max?'ok':got>0?'mid':'ng'});
 
   // 1 上位足
-  if(!t.h1||!t.dir)add('h1','1時間足と同じ向き',20,0,'方向と1時間足をえらんでください');
+  if(!t.h1||!t.dir)add('h1','1時間足と同じ向き',20,0,'方向と1時間足を選んでください');
   else if(type==='jun')add('h1','1時間足と同じ向き',20,20,`1時間足${H1L[t.h1]}に沿った${dirTxt}（順張り）`);
   else if(type==='range')add('h1','1時間足と同じ向き',20,10,'1時間足はレンジ。上限・下限のどちら側で入ったかが大事');
   else add('h1','1時間足と同じ向き',20,0,`1時間足${H1L[t.h1]}に逆らう${dirTxt}（逆張り）。追加の条件がそろうまで待ちたい`);
@@ -399,7 +399,7 @@ function evaluate(t){
 
   // 3 5分足
   const hasStrong=m5.some(x=>strong5.includes(x)), hasAgainst=m5.filter(x=>against5.includes(x)), hasWeak=m5.some(x=>weak5.includes(x));
-  if(!m5.length)add('m5','5分足の引き金',20,0,'5分足の引き金がえらばれていない');
+  if(!m5.length)add('m5','5分足の引き金',20,0,'5分足の引き金が選ばれていない');
   else if(hasStrong&&!hasAgainst.length)add('m5','5分足の引き金',20,20,`${m5.filter(x=>strong5.includes(x)).map(x=>L5[x]).join('・')}で入った（形ではなく値位置で判断）`);
   else if(hasStrong)add('m5','5分足の引き金',20,14,`引き金はあるが、${hasAgainst.map(x=>L5[x]).join('・')}も出ている`);
   else if(hasAgainst.length&&!hasWeak)add('m5','5分足の引き金',20,0,`${hasAgainst.map(x=>L5[x]).join('・')}は${L?'上で売り':'下で買い'}が入ったサイン。${dirTxt}の根拠として弱い`);
@@ -487,7 +487,7 @@ function renderScore(el,t){
     <div>${e.type?`<span class="tag ${e.type}">${TYPE_L[e.type]}</span>`:''} ${e.comply?'<span class="tag jun">リスク管理ルールOK</span>':'<span class="tag gyaku">リスク管理ルール未達</span>'}</div></div></div>
     <ul class="checks">${e.items.map(i=>`<li><span class="mk ${i.st}">${i.st==='ok'?'✓':i.st==='mid'?'△':'✕'}</span><span class="t"><b>${i.name}</b><span>${i.msg}</span></span><span class="p">${i.got}/${i.max}</span></li>`).join('')}</ul>
     ${e.notes.map(n=>`<div class="warn">${n}</div>`).join('')}
-    ${e.grade==='A'?'<div class="good">自分のルールにそった、再現しやすいエントリーです。</div>':''}`;
+    ${e.grade==='A'?'<div class="good">自分のルールに沿った、再現しやすいエントリーです。</div>':''}`;
   return e;
 }
 
@@ -508,7 +508,7 @@ $('#f-imgs').addEventListener('click',e=>{if(e.target.dataset.del!=null){formImg
 $('#btnReset').onclick=()=>{if(editId||confirm('入力中の内容をクリアしますか？')){editId=null;F=blank();formImgs=[];fillForm()}};
 $('#btnSave').onclick=async()=>{
   readForm();
-  if(!F.dir){toast('方向（ロング／ショート）をえらんでください');return}
+  if(!F.dir){toast('方向（ロング／ショート）を選んでください');return}
   if(F.entry==null){toast('エントリー価格を入れてください');return}
   localStorage.setItem('entrylog.lastSym',F.sym);
   let t;
@@ -531,7 +531,7 @@ function renderList(){
     <div class="grade g ${e.grade}">${e.grade}</div>
     <div class="mid"><div class="l1"><span class="${t.dir==='long'?'up':'down'}">${t.dir==='long'?'▲ロング':'▼ショート'}</span>${t.sym} ${fx(t.entry)}${e.type?`<span class="tag ${e.type}">${TYPE_L[e.type]}</span>`:''}${t.sample?'<span class="tag">サンプル</span>':''}</div>
     <div class="l2">${fmtDt(t.dt)}　${(t.reason||'').split('\n')[0]}</div></div>
-    <div class="pl ${p>0?'up':p<0?'down':''}">${p==null?'<span class="mut" style="font-size:13px">決済まち</span>':usd(p)}<small>${e.total}点</small></div></div>`}).join(''):'<div class="empty">まだ記録がありません。<br>「きろく」から入れてみましょう。</div>';
+    <div class="pl ${p>0?'up':p<0?'down':''}">${p==null?'<span class="mut" style="font-size:13px">決済待ち</span>':usd(p)}<small>${e.total}点</small></div></div>`}).join(''):'<div class="empty">まだ記録がありません。<br>「記録」から入れてみましょう。</div>';
 }
 $('#list').addEventListener('click',e=>{const c=e.target.closest('.trade');if(c)openDetail(c.dataset.id)});
 
@@ -545,7 +545,7 @@ async function openDetail(id){
     <dt>エントリー</dt><dd>${fx(t.entry)}　×${t.qty||1}枚</dd>
     <dt>損切り / 利確</dt><dd>${fx(t.stop)} / ${fx(t.target)}　（リスク ${usd(riskUsd(t)==null?null:-riskUsd(t))}・RR ${rr(t)==null?'—':'1:'+fx(rr(t))}）</dd>
     <dt>時間足</dt><dd>1h：${H1L[t.h1]||'—'}　15分：${L15[t.m15]||'—'}<br>5分：${(t.m5||[]).map(x=>L5[x]).join('・')||'—'}</dd>
-    <dt>結果</dt><dd>${p==null?'決済まち':`<b class="${p>0?'up':p<0?'down':''}">${usd(p)}</b>（決済 ${fx(t.exit)}${plR(t)!=null?'・'+fx(plR(t))+'R':''}）${t.exitReason?'<br>'+esc(t.exitReason):''}`}</dd>
+    <dt>結果</dt><dd>${p==null?'決済待ち':`<b class="${p>0?'up':p<0?'down':''}">${usd(p)}</b>（決済 ${fx(t.exit)}${plR(t)!=null?'・'+fx(plR(t))+'R':''}）${t.exitReason?'<br>'+esc(t.exitReason):''}`}</dd>
     ${t.after?`<dt>その後</dt><dd>${esc(t.after)}</dd>`:''}
   </dl>
   ${t.reason?`<div class="lbl">根拠メモ</div><div style="white-space:pre-wrap;font-size:14px">${esc(t.reason)}</div>`:''}
@@ -629,11 +629,11 @@ async function runAI(t){
       text=j.choices[0].message.content;
     }
     t.aiReview=text.trim();saveTrades();out.innerHTML=`<div class="ai">${esc(t.aiReview)}</div>`;
-  }catch(err){out.innerHTML=`<div class="warn">AIにつながりませんでした：${esc(err.message)}<br>せっていのキーとモデル名を確認してください。</div>`}
+  }catch(err){out.innerHTML=`<div class="warn">AIにつながりませんでした：${esc(err.message)}<br>設定のキーとモデル名を確認してください。</div>`}
   $('#btnAI').disabled=false;
 }
 
-/* ---------------- ふりかえり ---------------- */
+/* ---------------- 振り返り ---------------- */
 function stat(arr){
   const done=arr.filter(t=>pl(t)!=null);const w=done.filter(t=>pl(t)>0);
   const sum=done.reduce((a,t)=>a+pl(t),0);
