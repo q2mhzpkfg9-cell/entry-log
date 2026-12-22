@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ENTRY LOG｜エントリー記録と採点</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ENTRY LOG">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e8eaf0;--sub:#9aa1b1;
+  --up:#3ecf8e;--down:#ff6b6b;--accent:#f5b942;--blue:#5aa9ff;--r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.55}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:rgba(15,17,21,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:17px;letter-spacing:.08em}
+header h1 b{color:var(--accent)}
+header .hint{margin-left:auto;font-size:12px;color:var(--sub)}
+main{max-width:860px;margin:0 auto;padding:14px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(23,26,33,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;color:var(--sub);padding:9px 0 8px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav.tabs button .ic{font-size:20px;line-height:1}
+nav.tabs button.on{color:var(--accent)}
+@media(min-width:900px){
+  nav.tabs{top:0;bottom:auto;left:auto;right:16px;background:none;border:0;backdrop-filter:none;padding-top:calc(6px + env(safe-area-inset-top))}
+  nav.tabs button{flex:none;flex-direction:row;gap:6px;font-size:14px;padding:10px 14px}
+  nav.tabs button .ic{font-size:16px}
+  body{padding-bottom:20px}
+  header .hint{display:none}
+}
+section.view{display:none}
+section.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:14px;color:var(--sub);font-weight:600;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.card h2 .num{background:var(--panel2);color:var(--accent);border-radius:999px;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:520px){.g3{grid-template-columns:1fr 1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
+input,select,textarea{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;font-family:inherit;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+textarea{min-height:84px;resize:vertical}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.chip{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+.seg button.on,.chip.on{border-color:var(--accent);background:rgba(245,185,66,.14);color:var(--accent)}
+.seg.dir button{flex:1;border-radius:10px;padding:12px;font-weight:700;font-size:15px}
+.seg.dir button.long.on{border-color:var(--up);background:rgba(62,207,142,.15);color:var(--up)}
+.seg.dir button.short.on{border-color:var(--down);background:rgba(255,107,107,.15);color:var(--down)}
+.lbl{font-size:12px;color:var(--sub);margin:12px 0 6px}
+.lbl:first-child{margin-top:0}
+.check{display:flex;align-items:flex-start;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px}
+.check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.calc{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.calc div{flex:1;min-width:90px;background:var(--panel2);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--sub)}
+.calc div b{display:block;font-size:17px;color:var(--text)}
+.btn{background:var(--accent);color:#1a1300;border:0;border-radius:12px;padding:13px 18px;font-size:15px;font-weight:700;cursor:pointer;width:100%}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:600}
+.btn.danger{background:none;color:var(--down);border:1px solid rgba(255,107,107,.4)}
+.btn.sm{width:auto;padding:8px 12px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+.up{color:var(--up)}.down{color:var(--down)}.mut{color:var(--sub)}
+/* score */
+.score{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.grade{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:32px;font-weight:800;flex:none}
+.grade.A{background:rgba(62,207,142,.18);color:var(--up)}
+.grade.B{background:rgba(90,169,255,.18);color:var(--blue)}
+.grade.C{background:rgba(245,185,66,.18);color:var(--accent)}
+.grade.D{background:rgba(255,107,107,.18);color:var(--down)}
+.score .pts{font-size:26px;font-weight:800}
+.score .pts small{font-size:13px;color:var(--sub);font-weight:400}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:2px 7px;background:var(--panel2);color:var(--sub);border:1px solid var(--line)}
+.tag.jun{color:var(--up);border-color:rgba(62,207,142,.4)}
+.tag.gyaku{color:var(--down);border-color:rgba(255,107,107,.4)}
+.tag.range{color:var(--blue);border-color:rgba(90,169,255,.4)}
+ul.checks{list-style:none;margin:0;padding:0}
+ul.checks li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+ul.checks li:first-child{border-top:0}
+ul.checks .mk{flex:none;width:22px;text-align:center;font-weight:800}
+ul.checks .mk.ok{color:var(--up)}ul.checks .mk.ng{color:var(--down)}ul.checks .mk.mid{color:var(--accent)}
+ul.checks .t b{display:block;font-weight:600}
+ul.checks .t span{font-size:12.5px;color:var(--sub)}
+ul.checks .p{margin-left:auto;font-size:12px;color:var(--sub);white-space:nowrap}
+.warn{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#ffb3b3;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.good{background:rgba(62,207,142,.1);border:1px solid rgba(62,207,142,.35);color:#a8f0cf;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+/* list */
+.trade{display:flex;gap:12px;align-items:center;cursor:pointer}
+.trade .g{width:42px;height:42px;font-size:20px;border-radius:12px}
+.trade .mid{flex:1;min-width:0}
+.trade .mid .l1{font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.trade .mid .l2{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trade .pl{font-weight:800;font-size:16px;text-align:right;white-space:nowrap}
+.trade .pl small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.empty{text-align:center;color:var(--sub);padding:30px 10px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filters .chip{padding:6px 12px;font-size:13px}
+/* stats */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:520px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--panel2);border-radius:12px;padding:10px}
+.kpi>span{font-size:11.5px;color:var(--sub)}
+.kpi b{display:block;font-size:20px}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th,table.t td{padding:8px 6px;border-top:1px solid var(--line);text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t thead th{color:var(--sub);font-weight:500;font-size:12px;border-top:0}
+.bar{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent)}
+canvas{width:100%;display:block}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{font-size:11px;color:var(--sub);text-align:center;padding:2px 0}
+.cal .d{background:var(--panel2);border-radius:8px;min-height:52px;padding:4px 5px;font-size:11px;color:var(--sub);cursor:default}
+.cal .d.has{cursor:pointer}
+.cal .d.x{background:none}
+.cal .d .pl{font-size:12px;font-weight:700;margin-top:2px;display:block}
+.cal .d.today{outline:1px solid var(--accent)}
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.calhead b{flex:1;text-align:center}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:900px){.modal{align-items:center}.sheet{border-radius:18px}}
+.sheet .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sheet .top h3{margin:0;font-size:16px;flex:1}
+.x{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--sub)}
+.kv dd{margin:0}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.imgs .im{position:relative}
+.imgs img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.imgs .im button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--down);color:#fff;font-size:13px;cursor:pointer}
+.ai{white-space:pre-wrap;background:var(--panel2);border-radius:12px;padding:12px;font-size:14px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b3140;color:var(--text);padding:10px 16px;border-radius:999px;font-size:14px;z-index:80;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:90;display:none;align-items:center;justify-content:center}
+.zoom.on{display:flex}
+.zoom img{max-width:96vw;max-height:92vh}
+.note{font-size:12px;color:var(--sub)}
+details summary{cursor:pointer;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ENTRY <b>LOG</b></h1>
+  <span class="hint" id="hdrHint"></span>
+</header>
+
+<main>
+<!-- ============ きろく ============ -->
+<section class="view on" id="v-new">
+  <div class="card">
+    <h2><span class="num">1</span>基本</h2>
+    <div class="grid g2">
+      <label class="f">日時<input type="datetime-local" id="f-dt"></label>
+      <label class="f">銘柄<select id="f-sym"></select></label>
+    </div>
+    <div class="lbl">方向</div>
+    <div class="seg dir" id="f-dir">
+      <button class="long" data-v="long">ロング ▲</button>
+      <button class="short" data-v="short">ショート ▼</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>価格</h2>
+    <div class="grid g3">
+      <label class="f">エントリー<input type="number" step="0.25" inputmode="decimal" id="f-entry" placeholder="5000"></label>
+      <label class="f">損切り<input type="number" step="0.25" inputmode="decimal" id="f-stop" placeholder="5010"></label>
+      <label class="f">利確目標<input type="number" step="0.25" inputmode="decimal" id="f-target" placeholder="4980"></label>
+      <label class="f">枚数<input type="number" min="1" step="1" inputmode="numeric" id="f-qty" value="1"></label>
+    </div>
+    <div class="calc" id="calc"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>時間足ごとの状況</h2>
+    <div class="lbl">1時間足（大きな方向）</div>
+    <div class="seg" id="f-h1">
+      <button data-v="up">上昇</button><button data-v="down">下降</button><button data-v="range">レンジ</button>
+    </div>
+    <div class="lbl">15分足（高値・安値の構造）</div>
+    <div class="seg" id="f-m15"></div>
+    <div class="lbl">5分足（エントリーの引き金）<span class="note">　複数えらべます</span></div>
+    <div class="seg" id="f-m5"></div>
+    <div class="lbl">確認したこと</div>
+    <div class="grid">
+      <label class="check"><input type="checkbox" id="f-weak"><span id="weakLbl">戻りが弱い（割った水準を取り戻せない）のを確認した</span></label>
+      <label class="check"><input type="checkbox" id="f-stopStruct"><span id="stopLbl">損切りは「シナリオが崩れる位置」（直近ひげの外）に置いた</span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">4</span>根拠メモ・チャート</h2>
+    <textarea id="f-reason" placeholder="例）15分足で高値を更新できず、5分足で陰線が出たのでショート"></textarea>
+    <div class="row" style="margin-top:8px">
+      <label class="btn ghost sm" style="text-align:center">📷 チャート画像を追加<input type="file" id="f-img" accept="image/*" multiple hidden></label>
+    </div>
+    <div class="imgs" id="f-imgs"></div>
+  </div>
+
+  <div class="card" id="scoreCard">
+    <h2>エントリー採点（自分のルール）</h2>
+    <div id="scoreBox"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">5</span>結果 <span class="note">（決済したら。あとから編集でもOK）</span></h2>
+    <div class="grid g2">
+      <label class="f">決済価格<input type="number" step="0.25" inputmode="decimal" id="f-exit"></label>
+      <label class="f">決済の理由<select id="f-exitReason">
+        <option value="">—</option>
+        <option>利確目標に到達</option>
+        <option>シナリオ崩壊で損切り</option>
+        <option>最大損失で損切り</option>
+        <option>建値で撤退</option>
+        <option>時間で決済</option>
+        <option>途中で手動決済</option>
+        <option>損切りを動かした（ルール違反）</option>
+      </select></label>
+    </div>
+    <label class="f" style="margin-top:10px">その後の値動き・気づき<input id="f-after" placeholder="例）その後さらに上昇"></label>
+    <div class="calc" id="calcPL"></div>
+  </div>
+
+  <div class="row">
+    <button class="btn ghost" id="btnReset">クリア</button>
+    <button class="btn" id="btnSave" style="flex:2">保存する</button>
+  </div>
+  <p class="note" style="text-align:center;margin-top:10px">記録はこの端末の中だけに保存されます。採点は自分で決めたルールに合っているかのチェックで、売買のすすめではありません。</p>
+</section>
+
+<!-- ============ いちらん ============ -->
+<section class="view" id="v-list">
+  <div class="filters" id="listFilter">
+    <button class="chip on" data-f="all">すべて</button>
+    <button class="chip" data-f="jun">順張り</button>
+    <button class="chip" data-f="gyaku">逆張り</button>
+    <button class="chip" data-f="open">決済まち</button>
+    <button class="chip" data-f="A">A</button><button class="chip" data-f="B">B</button><button class="chip" data-f="C">C</button><button class="chip" data-f="D">D</button>
+  </div>
+  <div id="list"></div>
+</section>
+
+<!-- ============ ふりかえり ============ -->
+<section class="view" id="v-stats">
+  <div class="card"><h2>全体</h2><div class="kpis" id="kpis"></div></div>
+  <div class="card"><h2>順張り と 逆張り</h2><div id="tblType"></div>
+    <p class="note" style="margin:8px 0 0">それぞれ20〜30回たまると、どちらが自分に合うか見えてきます。</p></div>
+  <div class="card"><h2>採点ランク別</h2><div id="tblGrade"></div>
+    <p class="note" style="margin:8px 0 0">Aの成績がCやDより良ければ、ルールが効いている証拠です。</p></div>
+  <div class="card"><h2>損益の推移</h2><canvas id="chart" height="220"></canvas></div>
+  <div class="card">
+    <h2>カレンダー</h2>
+    <div class="calhead"><button class="x" id="calPrev">‹</button><b id="calTitle"></b><button class="x" id="calNext">›</button></div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <div class="card"><h2>根拠ごとの成績</h2><div id="tblReason"></div></div>
+  <div class="card"><h2>よくある失点</h2><div id="misses"></div></div>
+</section>
+
+<!-- ============ せってい ============ -->
+<section class="view" id="v-set">
+  <div class="card">
+    <h2>自分のルール</h2>
+    <div class="grid g2">
+      <label class="f">1回の最大損失（$）<input type="number" id="s-maxLoss" min="1" step="1"></label>
+      <label class="f">最低リスクリワード（1 : ○）<input type="number" id="s-minRR" min="0.5" step="0.1"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>AI講評</h2>
+    <p class="note" style="margin-top:0">「AIなし」でも、講評ボタンで相談文をコピーしてChatGPTを開けます。APIキーを入れると、アプリの中で講評が返ってきます（キーはこの端末にだけ保存）。</p>
+    <div class="grid g2">
+      <label class="f">つかうAI<select id="s-ai"><option value="copy">AIなし（ChatGPTにコピー）</option><option value="claude">Claude API</option><option value="openai">OpenAI API</option></select></label>
+      <label class="f">モデル<input id="s-model" placeholder="自動"></label>
+    </div>
+    <label class="f" style="margin-top:10px">APIキー<input type="password" id="s-key" autocomplete="off" placeholder="sk-..."></label>
+  </div>
+  <div class="card">
+    <h2>データ</h2>
+    <div class="row">
+      <button class="btn ghost" id="btnExport">書き出し（JSON）</button>
+      <label class="btn ghost" style="text-align:center">読み込み<input type="file" id="btnImport" accept="application/json" hidden></label>
+    </div>
+    <p class="note">機種変更やiPhone⇔PCの移しかえは「書き出し→読み込み」で。</p>
+    <button class="btn danger" id="btnWipe" style="margin-top:8px">すべての記録を消す</button>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button data-v="new" class="on"><span class="ic">✎</span>きろく</button>
+  <button data-v="list"><span class="ic">☰</span>いちらん</button>
+  <button data-v="stats"><span class="ic">◔</span>ふりかえり</button>
+  <button data-v="set"><span class="ic">⚙</span>せってい</button>
+</nav>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="zoom" id="zoom"><img id="zoomImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ---------------- 定数 ---------------- */
+const SYMS={MES:{pv:5,tick:.25,name:'MES（マイクロS&P）'},ES:{pv:50,tick:.25,name:'ES（S&P500）'},MNQ:{pv:2,tick:.25,name:'MNQ（マイクロナスダック）'},NQ:{pv:20,tick:.25,name:'NQ（ナスダック100）'},MYM:{pv:.5,tick:1,name:'MYM（マイクロダウ）'},M2K:{pv:5,tick:.1,name:'M2K（マイクロラッセル）'},MGC:{pv:10,tick:.1,name:'MGC（マイクロ金）'},GC:{pv:100,tick:.1,name:'GC（金）'}};
+const M15=[
+  ['stall_high','高値を更新できず・もみ合い'],['stall_low','安値を更新できず・もみ合い'],
+  ['break_low','直近安値を割った'],['break_high','直近高値を抜けた'],
+  ['pullback','押し目・戻りを作っている'],['support','サポート付近'],['resist','レジスタンス付近'],['none','とくになし']
+];
+const M5=[
+  ['bear','陰線'],['bull','陽線'],['lower_wick','下ひげが長い'],['upper_wick','上ひげが長い'],['doji','十字'],
+  ['break_low','直近安値割れ'],['break_high','直近高値抜け'],
+  ['fail_rebound','戻り高値を超えられず再下落'],['fail_pullback','押し安値を割らず再上昇']
+];
+const L15=Object.fromEntries(M15), L5=Object.fromEntries(M5);
+const H1L={up:'上昇',down:'下降',range:'レンジ'};
+const DEF_SET={maxLoss:200,minRR:1.5,ai:'copy',model:'',key:''};
+
+/* ---------------- 保存 ---------------- */
+const LS_T='entrylog.trades', LS_S='entrylog.settings';
+let trades=JSON.parse(localStorage.getItem(LS_T)||'null');
+let S=Object.assign({},DEF_SET,JSON.parse(localStorage.getItem(LS_S)||'{}'));
+const saveTrades=()=>localStorage.setItem(LS_T,JSON.stringify(trades));
+const saveSet=()=>localStorage.setItem(LS_S,JSON.stringify(S));
+
+// 画像は IndexedDB
+let dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{const r=indexedDB.open('entrylog',1);r.onupgradeneeded=()=>r.result.createObjectStore('imgs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return dbp}
+async function imgGet(id){const d=await db();return new Promise(r=>{const q=d.transaction('imgs').objectStore('imgs').get(id);q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})}
+async function imgPut(id,arr){const d=await db();return new Promise(r=>{const tx=d.transaction('imgs','readwrite');if(arr&&arr.length)tx.objectStore('imgs').put(arr,id);else tx.objectStore('imgs').delete(id);tx.oncomplete=()=>r()})}
+
+/* ---------------- 初回サンプル ---------------- */
+if(!trades){
+  trades=[{
+    id:'sample-1',sample:true,dt:'2026-01-05T10:00',sym:'MES',dir:'short',qty:1,
+    entry:5000,stop:5010,target:4980,h1:'up',m15:'stall_high',m5:['bear'],weak:false,stopStruct:true,
+    reason:'【架空の例です】15分足で高値を更新できず、5分足で陰線が出たのでショート。',
+    exit:5010,exitReason:'シナリオ崩壊で損切り',after:'（例）そのまま高値を更新して上昇した。',
+    aiReview:'',created:Date.now()
+  }];
+  saveTrades();
+}
+
+/* ---------------- 計算 ---------------- */
+const pv=t=>(SYMS[t.sym]||{pv:1}).pv;
+const sgn=t=>t.dir==='long'?1:-1;
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+function riskPts(t){return t.entry!=null&&t.stop!=null?Math.abs(t.entry-t.stop):null}
+function riskUsd(t){const r=riskPts(t);return r==null?null:r*pv(t)*(t.qty||1)}
+function rewardPts(t){return t.entry!=null&&t.target!=null?(t.target-t.entry)*sgn(t):null}
+function rr(t){const r=riskPts(t),w=rewardPts(t);return r&&w!=null?w/r:null}
+function pl(t){return t.exit==null||t.entry==null?null:(t.exit-t.entry)*sgn(t)*pv(t)*(t.qty||1)}
+function plR(t){const p=pl(t),r=riskUsd(t);return p==null||!r?null:p/r}
+const usd=v=>v==null?'—':(v<0?'-$':(v>0?'+$':'$'))+Math.abs(v).toLocaleString('ja-JP',{maximumFractionDigits:0});
+const fx=(v,d=2)=>v==null?'—':(+v).toFixed(d).replace(/\.?0+$/,'');
+function tradeType(t){
+  if(!t.h1||!t.dir)return null;
+  if(t.h1==='range')return 'range';
+  return (t.dir==='long')===(t.h1==='up')?'jun':'gyaku';
+}
+const TYPE_L={jun:'順張り',gyaku:'逆張り',range:'レンジ'};
+
+/* ---------------- 採点エンジン ---------------- */
+function evaluate(t){
+  const L=t.dir==='long', dirTxt=L?'ロング':'ショート';
+  const type=tradeType(t);
+  const m5=t.m5||[];
+  const strong15=L?['break_high']:['break_low'];
+  const withTrend15=L?['pullback','support']:['pullback','resist'];
+  const weak15=L?['stall_low','support']:['stall_high','resist'];
+  const strong5=L?['break_high','fail_pullback']:['break_low','fail_rebound'];
+  const weak5=L?['bull','lower_wick','doji']:['bear','upper_wick','doji'];
+  const against5=L?['upper_wick','bear']:['lower_wick','bull'];
+  const items=[];const add=(key,name,max,got,msg)=>items.push({key,name,max,got,msg,st:got>=max?'ok':got>0?'mid':'ng'});
+
+  // 1 上位足
+  if(!t.h1||!t.dir)add('h1','1時間足と同じ向き',20,0,'方向と1時間足をえらんでください');
+  else if(type==='jun')add('h1','1時間足と同じ向き',20,20,`1時間足${H1L[t.h1]}に沿った${dirTxt}（順張り）`);
+  else if(type==='range')add('h1','1時間足と同じ向き',20,10,'1時間足はレンジ。上限・下限のどちら側で入ったかが大事');
+  else add('h1','1時間足と同じ向き',20,0,`1時間足${H1L[t.h1]}に逆らう${dirTxt}（逆張り）。追加の条件がそろうまで待ちたい`);
+
+  // 2 15分足
+  const m15=t.m15;
+  if(!m15||m15==='none')add('m15','15分足で構造の変化',20,0,'15分足の高値・安値の形が根拠に入っていない');
+  else if(strong15.includes(m15))add('m15','15分足で構造の変化',20,20,`15分足で${L15[m15]}＝${L?'買い':'売り'}が強くなった証拠`);
+  else if(type==='jun'&&withTrend15.includes(m15))add('m15','15分足で構造の変化',20,20,`${H1L[t.h1]}の流れの中の${L15[m15]}。順張りの入り場所`);
+  else if(weak15.includes(m15))add('m15','15分足で構造の変化',20,6,`「${L15[m15]}」は${L?'売り':'買い'}が弱まった証拠で、${L?'買い':'売り'}が強くなった証拠ではない`);
+  else add('m15','15分足で構造の変化',20,4,`「${L15[m15]}」は${dirTxt}の根拠としては向きが合っていない`);
+
+  // 3 5分足
+  const hasStrong=m5.some(x=>strong5.includes(x)), hasAgainst=m5.filter(x=>against5.includes(x)), hasWeak=m5.some(x=>weak5.includes(x));
+  if(!m5.length)add('m5','5分足の引き金',20,0,'5分足の引き金がえらばれていない');
+  else if(hasStrong&&!hasAgainst.length)add('m5','5分足の引き金',20,20,`${m5.filter(x=>strong5.includes(x)).map(x=>L5[x]).join('・')}で入った（形ではなく値位置で判断）`);
+  else if(hasStrong)add('m5','5分足の引き金',20,14,`引き金はあるが、${hasAgainst.map(x=>L5[x]).join('・')}も出ている`);
+  else if(hasAgainst.length&&!hasWeak)add('m5','5分足の引き金',20,0,`${hasAgainst.map(x=>L5[x]).join('・')}は${L?'上で売り':'下で買い'}が入ったサイン。${dirTxt}の根拠として弱い`);
+  else add('m5','5分足の引き金',20,hasAgainst.length?4:8,`ローソク足の形（${m5.map(x=>L5[x]).join('・')}）だけで入っている。${L?'直近高値抜け':'直近安値割れ'}を待ちたい`);
+
+  // 4 戻りの弱さ
+  add('weak',L?'押しが浅いのを確認':'戻りが弱いのを確認',10,t.weak?10:0,t.weak?'抜けた水準を取り戻されないのを見てから入った':(L?'抜けたあと押しても高値の上を保つか、を見ていない':'割ったあと戻しても安値の下を保つか、を見ていない'));
+
+  // 5 損切り位置
+  add('stop','損切りがシナリオ崩壊点',10,t.stopStruct?10:0,t.stopStruct?'直近ひげの外＝考えが間違いだとわかる位置':'損切りの位置が「金額だけ」で決まっている');
+
+  // 6 リスク
+  const ru=riskUsd(t);
+  if(ru==null)add('risk',`損失が$${S.maxLoss}以内`,10,0,'エントリーと損切りを入れてください');
+  else if(ru<=S.maxLoss+0.01)add('risk',`損失が$${S.maxLoss}以内`,10,10,`最大損失 ${usd(-ru)}`);
+  else add('risk',`損失が$${S.maxLoss}以内`,10,0,`最大損失 ${usd(-ru)}。枚数を減らすか見送り`);
+
+  // 7 RR
+  const r=rr(t);
+  if(r==null)add('rr',`リスクリワード 1:${S.minRR}以上`,10,0,'利確目標を入れてください（どこまで狙うか決めて入る）');
+  else if(r<0)add('rr',`リスクリワード 1:${S.minRR}以上`,10,0,'利確目標が逆向きになっています');
+  else if(r>=S.minRR)add('rr',`リスクリワード 1:${S.minRR}以上`,10,10,`1 : ${fx(r)}`);
+  else add('rr',`リスクリワード 1:${S.minRR}以上`,10,Math.round(10*r/S.minRR/2),`1 : ${fx(r)}。狙える幅に対して損切りが遠い`);
+
+  let total=items.reduce((a,b)=>a+b.got,0);
+  let grade=total>=80?'A':total>=60?'B':total>=40?'C':'D';
+  const notes=[];
+  // 逆張りの上限
+  if(type==='gyaku'){
+    const ok=strong15.includes(m15)&&hasStrong&&t.weak;
+    if(!ok){if(grade==='A'||grade==='B')grade='C';notes.push(`逆張りは「15分の${L?'高値抜け':'安値割れ'}」「5分の引き金」「${L?'押しの浅さ':'戻りの弱さ'}」の3つがそろうまでC止まり`)}
+  }
+  if(ru!=null&&ru>S.maxLoss+0.01&&grade!=='D'){grade=grade==='A'?'B':grade==='B'?'C':'D';notes.push('最大損失オーバーは1ランク下げ')}
+  const weakOnly=(weak15.includes(m15))&&!hasStrong;
+  if(weakOnly)notes.push(`今回の根拠は「${L?'売り':'買い'}が弱まった」ことだけ。「${L?'買い':'売り'}が強くなった」証拠を足したい`);
+  const comply=(ru!=null&&ru<=S.maxLoss+0.01)&&!!t.stopStruct&&t.exitReason!=='損切りを動かした（ルール違反）'&&!(pl(t)!=null&&pl(t)< -S.maxLoss*1.15);
+  return {items,total,grade,type,notes,comply,weakOnly};
+}
+
+/* ---------------- フォーム ---------------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let F=blank(), editId=null, formImgs=[];
+function blank(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return{dt:d.toISOString().slice(0,16),sym:localStorage.getItem('entrylog.lastSym')||'MES',dir:'',qty:1,entry:null,stop:null,target:null,h1:'',m15:'',m5:[],weak:false,stopStruct:false,reason:'',exit:null,exitReason:'',after:''}}
+
+$('#f-sym').innerHTML=Object.entries(SYMS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+$('#f-m15').innerHTML=M15.map(([k,v])=>`<button data-v="${k}">${v}</button>`).join('');
+$('#f-m5').innerHTML=M5.map(([k,v])=>`<button data-v="${k}">${v}</button>`).join('');
+
+function fillForm(){
+  $('#f-dt').value=F.dt;$('#f-sym').value=F.sym;$('#f-qty').value=F.qty||1;
+  ['entry','stop','target','exit'].forEach(k=>$('#f-'+k).value=F[k]??'');
+  $('#f-weak').checked=!!F.weak;$('#f-stopStruct').checked=!!F.stopStruct;
+  $('#f-reason').value=F.reason||'';$('#f-exitReason').value=F.exitReason||'';$('#f-after').value=F.after||'';
+  segSync();renderFormImgs();update();
+  $('#btnSave').textContent=editId?'更新する':'保存する';
+}
+function segSync(){
+  $$('#f-dir button').forEach(b=>b.classList.toggle('on',b.dataset.v===F.dir));
+  $$('#f-h1 button').forEach(b=>b.classList.toggle('on',b.dataset.v===F.h1));
+  $$('#f-m15 button').forEach(b=>b.classList.toggle('on',b.dataset.v===F.m15));
+  $$('#f-m5 button').forEach(b=>b.classList.toggle('on',F.m5.includes(b.dataset.v)));
+  const L=F.dir==='long';
+  $('#weakLbl').textContent=L?'押しが浅い（抜けた高値の上を保つ）のを確認した':'戻りが弱い（割った安値の下を保つ）のを確認した';
+}
+function readForm(){
+  F.dt=$('#f-dt').value;F.sym=$('#f-sym').value;F.qty=Math.max(1,parseInt($('#f-qty').value)||1);
+  ['entry','stop','target','exit'].forEach(k=>F[k]=num($('#f-'+k).value));
+  F.weak=$('#f-weak').checked;F.stopStruct=$('#f-stopStruct').checked;
+  F.reason=$('#f-reason').value;F.exitReason=$('#f-exitReason').value;F.after=$('#f-after').value;
+}
+function update(){
+  readForm();
+  const ru=riskUsd(F),r=rr(F),rw=rewardPts(F);
+  $('#calc').innerHTML=`<div>リスク<b class="${ru!=null&&ru>S.maxLoss?'down':''}">${ru==null?'—':usd(-ru)}</b>${riskPts(F)==null?'':fx(riskPts(F))+'pt'}</div>
+    <div>利益目標<b>${rw==null?'—':usd(rw*pv(F)*F.qty)}</b>${rw==null?'':fx(rw)+'pt'}</div>
+    <div>リスクリワード<b class="${r!=null&&r>=S.minRR?'up':''}">${r==null?'—':'1 : '+fx(r)}</b>目安 1:${S.minRR}</div>`;
+  const p=pl(F);
+  $('#calcPL').innerHTML=p==null?'':`<div>損益<b class="${p>0?'up':p<0?'down':''}">${usd(p)}</b>${fx((F.exit-F.entry)*sgn(F))}pt</div><div>R倍数<b>${plR(F)==null?'—':fx(plR(F))+'R'}</b>リスク1回分に対して</div>`;
+  renderScore($('#scoreBox'),F);
+}
+function renderScore(el,t){
+  const e=evaluate(t);
+  el.innerHTML=`<div class="score"><div class="grade ${e.grade}">${e.grade}</div>
+    <div><div class="pts">${e.total}<small> / 100点</small></div>
+    <div>${e.type?`<span class="tag ${e.type}">${TYPE_L[e.type]}</span>`:''} ${e.comply?'<span class="tag jun">リスク管理ルールOK</span>':'<span class="tag gyaku">リスク管理ルール未達</span>'}</div></div></div>
+    <ul class="checks">${e.items.map(i=>`<li><span class="mk ${i.st}">${i.st==='ok'?'✓':i.st==='mid'?'△':'✕'}</span><span class="t"><b>${i.name}</b><span>${i.msg}</span></span><span class="p">${i.got}/${i.max}</span></li>`).join('')}</ul>
+    ${e.notes.map(n=>`<div class="warn">${n}</div>`).join('')}
+    ${e.grade==='A'?'<div class="good">自分のルールにそった、再現しやすいエントリーです。</div>':''}`;
+  return e;
+}
+
+// イベント
+function segClick(sel,fn){$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fn(b.dataset.v);segSync();update()})}
+segClick('#f-dir',v=>F.dir=F.dir===v?'':v);
+segClick('#f-h1',v=>F.h1=F.h1===v?'':v);
+segClick('#f-m15',v=>F.m15=F.m15===v?'':v);
+segClick('#f-m5',v=>F.m5=F.m5.includes(v)?F.m5.filter(x=>x!==v):[...F.m5,v]);
+$$('#v-new input,#v-new select,#v-new textarea').forEach(el=>{if(el.type!=='file')el.addEventListener('input',update)});
+
+// 画像
+function compress(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const M=1400,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res(null);im.src=fr.result};fr.readAsDataURL(file)})}
+$('#f-img').addEventListener('change',async e=>{for(const f of e.target.files){const d=await compress(f);if(d)formImgs.push(d)}e.target.value='';renderFormImgs()});
+function renderFormImgs(){$('#f-imgs').innerHTML=formImgs.map((s,i)=>`<div class="im"><img src="${s}" data-z="${i}"><button data-del="${i}">×</button></div>`).join('')}
+$('#f-imgs').addEventListener('click',e=>{if(e.target.dataset.del!=null){formImgs.splice(+e.target.dataset.del,1);renderFormImgs()}else if(e.target.tagName==='IMG')zoom(e.target.src)});
+
+$('#btnReset').onclick=()=>{if(editId||confirm('入力中の内容をクリアしますか？')){editId=null;F=blank();formImgs=[];fillForm()}};
+$('#btnSave').onclick=async()=>{
+  readForm();
+  if(!F.dir){toast('方向（ロング／ショート）をえらんでください');return}
+  if(F.entry==null){toast('エントリー価格を入れてください');return}
+  localStorage.setItem('entrylog.lastSym',F.sym);
+  let t;
+  if(editId){t=trades.find(x=>x.id===editId);Object.assign(t,F,{m5:[...F.m5]});delete t.sample}
+  else{t=Object.assign({},F,{m5:[...F.m5],id:'t'+Date.now(),created:Date.now(),aiReview:''});trades.push(t)}
+  saveTrades();await imgPut(t.id,formImgs);
+  toast(editId?'更新しました':'保存しました');
+  editId=null;F=blank();formImgs=[];fillForm();
+  go('list');openDetail(t.id);
+};
+
+/* ---------------- 一覧 ---------------- */
+let listF='all';
+$('#listFilter').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;listF=b.dataset.f;$$('#listFilter .chip').forEach(c=>c.classList.toggle('on',c===b));renderList()});
+function sorted(){return [...trades].sort((a,b)=>(b.dt||'').localeCompare(a.dt||''))}
+function fmtDt(s){if(!s)return'';const d=new Date(s);return `${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function renderList(){
+  const arr=sorted().filter(t=>{const e=evaluate(t);if(listF==='all')return true;if(listF==='open')return pl(t)==null;if('ABCD'.includes(listF))return e.grade===listF;return e.type===listF});
+  $('#list').innerHTML=arr.length?arr.map(t=>{const e=evaluate(t),p=pl(t);return `<div class="card trade" data-id="${t.id}">
+    <div class="grade g ${e.grade}">${e.grade}</div>
+    <div class="mid"><div class="l1"><span class="${t.dir==='long'?'up':'down'}">${t.dir==='long'?'▲ロング':'▼ショート'}</span>${t.sym} ${fx(t.entry)}${e.type?`<span class="tag ${e.type}">${TYPE_L[e.type]}</span>`:''}${t.sample?'<span class="tag">サンプル</span>':''}</div>
+    <div class="l2">${fmtDt(t.dt)}　${(t.reason||'').split('\n')[0]}</div></div>
+    <div class="pl ${p>0?'up':p<0?'down':''}">${p==null?'<span class="mut" style="font-size:13px">決済まち</span>':usd(p)}<small>${e.total}点</small></div></div>`}).join(''):'<div class="empty">まだ記録がありません。<br>「きろく」から入れてみましょう。</div>';
+}
+$('#list').addEventListener('click',e=>{const c=e.target.closest('.trade');if(c)openDetail(c.dataset.id)});
+
+/* ---------------- 詳細 ---------------- */
+async function openDetail(id){
+  const t=trades.find(x=>x.id===id);if(!t)return;
+  const imgs=await imgGet(id), p=pl(t);
+  const sh=$('#sheet');
+  sh.innerHTML=`<div class="top"><h3><span class="${t.dir==='long'?'up':'down'}">${t.dir==='long'?'▲ロング':'▼ショート'}</span> ${t.sym}　${fmtDt(t.dt)}</h3><button class="x" data-close>×</button></div>
+  <div class="card"><dl class="kv">
+    <dt>エントリー</dt><dd>${fx(t.entry)}　×${t.qty||1}枚</dd>
+    <dt>損切り / 利確</dt><dd>${fx(t.stop)} / ${fx(t.target)}　（リスク ${usd(riskUsd(t)==null?null:-riskUsd(t))}・RR ${rr(t)==null?'—':'1:'+fx(rr(t))}）</dd>
+    <dt>時間足</dt><dd>1h：${H1L[t.h1]||'—'}　15分：${L15[t.m15]||'—'}<br>5分：${(t.m5||[]).map(x=>L5[x]).join('・')||'—'}</dd>
+    <dt>結果</dt><dd>${p==null?'決済まち':`<b class="${p>0?'up':p<0?'down':''}">${usd(p)}</b>（決済 ${fx(t.exit)}${plR(t)!=null?'・'+fx(plR(t))+'R':''}）${t.exitReason?'<br>'+esc(t.exitReason):''}`}</dd>
+    ${t.after?`<dt>その後</dt><dd>${esc(t.after)}</dd>`:''}
+  </dl>
+  ${t.reason?`<div class="lbl">根拠メモ</div><div style="white-space:pre-wrap;font-size:14px">${esc(t.reason)}</div>`:''}
+  ${imgs.length?`<div class="imgs">${imgs.map(s=>`<img src="${s}">`).join('')}</div>`:''}
+  </div>
+  <div class="card"><h2>エントリー採点</h2><div id="dScore"></div></div>
+  <div class="card"><h2>AI講評</h2>
+    <div id="aiOut">${t.aiReview?`<div class="ai">${esc(t.aiReview)}</div>`:'<p class="note" style="margin:0">採点結果と根拠メモをもとに、AIにコメントしてもらえます。</p>'}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="btnAI">${S.ai==='copy'?'相談文をコピーしてChatGPTを開く':'AIに講評してもらう'}</button></div>
+    ${S.ai!=='copy'?'<button class="btn ghost sm" id="btnCopy" style="margin-top:8px">相談文をコピーだけする</button>':''}
+    ${S.ai==='copy'?'<details style="margin-top:10px"><summary>ChatGPTの返事を貼りつけて保存</summary><textarea id="aiPaste" placeholder="ここに貼りつけ" style="margin-top:6px"></textarea><button class="btn ghost sm" id="btnPasteSave" style="margin-top:6px">保存</button></details>':''}
+  </div>
+  <div class="row"><button class="btn danger" id="btnDel">削除</button><button class="btn ghost" id="btnEdit" style="flex:2">編集・結果を入れる</button></div>`;
+  renderScore($('#dScore'),t);
+  sh.querySelector('[data-close]').onclick=closeModal;
+  sh.querySelectorAll('.imgs img').forEach(im=>im.onclick=()=>zoom(im.src));
+  $('#btnEdit').onclick=async()=>{editId=t.id;F=Object.assign(blank(),JSON.parse(JSON.stringify(t)));formImgs=[...imgs];closeModal();go('new');fillForm();scrollTo(0,0)};
+  $('#btnDel').onclick=async()=>{if(!confirm('この記録を削除しますか？（元に戻せません）'))return;trades=trades.filter(x=>x.id!==t.id);saveTrades();await imgPut(t.id,[]);closeModal();renderAll();toast('削除しました')};
+  $('#btnAI').onclick=()=>runAI(t);
+  if($('#btnCopy'))$('#btnCopy').onclick=()=>copyText(buildPrompt(t)).then(()=>toast('コピーしました'));
+  if($('#btnPasteSave'))$('#btnPasteSave').onclick=()=>{const v=$('#aiPaste').value.trim();if(!v)return;t.aiReview=v;saveTrades();$('#aiOut').innerHTML=`<div class="ai">${esc(v)}</div>`;toast('保存しました')};
+  $('#modal').classList.add('on');
+}
+function closeModal(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function zoom(src){$('#zoomImg').src=src;$('#zoom').classList.add('on')}
+$('#zoom').onclick=()=>$('#zoom').classList.remove('on');
+
+/* ---------------- AI ---------------- */
+function buildPrompt(t){
+  const e=evaluate(t),p=pl(t);
+  return `あなたは先物デイトレードの振り返りコーチです。以下のエントリーを、私が決めたルールに照らして講評してください。売買のすすめではなく、手法の検証としてお願いします。
+
+【私のルール】
+- 時間足の役割：1時間足＝方向／15分足＝高値・安値の構造／5分足＝引き金
+- 「買い（売り）が弱まった」だけで入らない。「売り（買い）が強くなった」証拠（直近安値割れ・戻り失敗など）を待つ
+- 逆張りは、15分の構造転換＋5分の引き金＋戻りの弱さがそろうまで入らない
+- 損切りはシナリオが崩れる位置。1回の最大損失は$${S.maxLoss}
+- リスクリワードは1:${S.minRR}以上
+
+【エントリー】
+日時：${t.dt}　銘柄：${t.sym}　方向：${t.dir==='long'?'ロング':'ショート'}　枚数：${t.qty||1}
+エントリー ${fx(t.entry)}／損切り ${fx(t.stop)}／利確目標 ${fx(t.target)}（リスク ${riskUsd(t)==null?'—':'$'+Math.round(riskUsd(t))}・RR ${rr(t)==null?'—':'1:'+fx(rr(t))}）
+1時間足：${H1L[t.h1]||'—'}（${TYPE_L[e.type]||'—'}）
+15分足：${L15[t.m15]||'—'}
+5分足：${(t.m5||[]).map(x=>L5[x]).join('・')||'—'}
+戻りの弱さを確認：${t.weak?'した':'していない'}　損切りの置き方：${t.stopStruct?'シナリオ崩壊点':'金額だけ'}
+根拠メモ：${t.reason||'なし'}
+${p==null?'結果：まだ保有中／未決済':`結果：決済 ${fx(t.exit)}（${t.exitReason||'理由なし'}）損益 ${usd(p)}`}
+${t.after?'その後：'+t.after:''}
+
+【アプリの自動採点】${e.total}点・ランク${e.grade}
+${e.items.map(i=>`- ${i.name}：${i.got}/${i.max}（${i.msg}）`).join('\n')}
+${e.notes.map(n=>'※'+n).join('\n')}
+
+【お願い】
+1. このエントリーの良かった点（1〜2個）
+2. 一番の改善点（1個にしぼって）
+3. 次に同じ場面が来たら、具体的にどこまで待てばよいか
+4. 結果ではなく判断の質として、ルールを守った負け／改善すべき負けのどちらか
+短く、箇条書きで答えてください。`;
+}
+async function copyText(s){try{await navigator.clipboard.writeText(s)}catch{const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}}
+async function runAI(t){
+  const prompt=buildPrompt(t);
+  if(S.ai==='copy'||!S.key){
+    await copyText(prompt);toast('相談文をコピーしました。ChatGPTに貼りつけてください');
+    window.open('https://chatgpt.com/','_blank');return;
+  }
+  const out=$('#aiOut');out.innerHTML='<p class="note">講評を作っています…</p>';$('#btnAI').disabled=true;
+  try{
+    let text='';
+    if(S.ai==='claude'){
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.model||'claude-sonnet-5-5',max_tokens:1200,messages:[{role:'user',content:prompt}]})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+      text=j.content.filter(c=>c.type==='text').map(c=>c.text).join('\n');
+    }else{
+      const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+S.key},body:JSON.stringify({model:S.model||'gpt-4o-mini',messages:[{role:'user',content:prompt}]})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+      text=j.choices[0].message.content;
+    }
+    t.aiReview=text.trim();saveTrades();out.innerHTML=`<div class="ai">${esc(t.aiReview)}</div>`;
+  }catch(err){out.innerHTML=`<div class="warn">AIにつながりませんでした：${esc(err.message)}<br>せっていのキーとモデル名を確認してください。</div>`}
+  $('#btnAI').disabled=false;
+}
+
+/* ---------------- ふりかえり ---------------- */
+function stat(arr){
+  const done=arr.filter(t=>pl(t)!=null);const w=done.filter(t=>pl(t)>0);
+  const sum=done.reduce((a,t)=>a+pl(t),0);
+  const gw=w.reduce((a,t)=>a+pl(t),0), gl=-done.filter(t=>pl(t)<0).reduce((a,t)=>a+pl(t),0);
+  const rs=done.map(plR).filter(v=>v!=null);
+  return{n:arr.length,done:done.length,win:done.length?w.length/done.length:null,sum,avg:done.length?sum/done.length:null,pf:gl?gw/gl:(gw?Infinity:null),avgR:rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:null,
+    comply:arr.length?arr.filter(t=>evaluate(t).comply).length/arr.length:null,score:arr.length?arr.reduce((a,t)=>a+evaluate(t).total,0)/arr.length:null};
+}
+const pct=v=>v==null?'—':Math.round(v*100)+'%';
+function renderStats(){
+  const s=stat(trades);
+  $('#kpis').innerHTML=[['記録',s.n+'回'],['勝率',pct(s.win)],['合計損益',`<span class="${s.sum>0?'up':s.sum<0?'down':''}">${usd(s.sum)}</span>`],['1回平均',usd(s.avg)],
+    ['平均R',s.avgR==null?'—':fx(s.avgR)+'R'],['PF',s.pf==null?'—':s.pf===Infinity?'∞':fx(s.pf)],['ルール遵守率',pct(s.comply)],['平均点',s.score==null?'—':Math.round(s.score)+'点']]
+    .map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join('');
+  const table=(rows,first)=>`<table class="t"><thead><tr><th>${first}</th><th>回数</th><th>勝率</th><th>平均</th><th>合計</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  const row=(label,arr,goal)=>{const x=stat(arr);return `<tr><td>${label}${goal?`<div class="bar"><i style="width:${Math.min(100,x.done/goal*100)}%"></i></div>`:''}</td><td>${x.done}${goal?'/'+goal:''}</td><td>${pct(x.win)}</td><td class="${x.avg>0?'up':x.avg<0?'down':''}">${usd(x.avg)}</td><td class="${x.sum>0?'up':x.sum<0?'down':''}">${usd(x.sum)}</td></tr>`};
+  $('#tblType').innerHTML=table(['jun','gyaku','range'].map(k=>row(`<span class="tag ${k}">${TYPE_L[k]}</span>`,trades.filter(t=>tradeType(t)===k),30)),'種類');
+  $('#tblGrade').innerHTML=table('ABCD'.split('').map(g=>row(`<span class="grade ${g}" style="width:26px;height:26px;font-size:14px;border-radius:7px;display:inline-grid">${g}</span>`,trades.filter(t=>evaluate(t).grade===g))),'ランク');
+  // 根拠別
+  const groups={};
+  trades.forEach(t=>{if(t.m15){(groups['15分：'+L15[t.m15]]??=[]).push(t)}(t.m5||[]).forEach(m=>(groups['5分：'+L5[m]]??=[]).push(t))});
+  const gr=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).slice(0,12);
+  $('#tblReason').innerHTML=gr.length?table(gr.map(([k,a])=>row(k,a)),'根拠'):'<p class="note">記録がたまると表示されます。</p>';
+  // 失点
+  const miss={};trades.forEach(t=>evaluate(t).items.forEach(i=>{if(i.got<i.max){miss[i.name]=(miss[i.name]||0)+1}}));
+  const ms=Object.entries(miss).sort((a,b)=>b[1]-a[1]);
+  $('#misses').innerHTML=ms.length?`<ul class="checks">${ms.map(([k,v])=>`<li><span class="mk ng">✕</span><span class="t"><b>${k}</b><span>${trades.length}回中 ${v}回 足りなかった</span></span><span class="p">${Math.round(v/trades.length*100)}%</span></li>`).join('')}</ul>`:'<p class="note">失点はまだありません。</p>';
+  drawChart();renderCal();
+}
+function drawChart(){
+  const c=$('#chart'),dpr=devicePixelRatio||1,W=c.clientWidth||600,H=220;c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  const done=[...trades].filter(t=>pl(t)!=null).sort((a,b)=>(a.dt||'').localeCompare(b.dt||''));
+  g.fillStyle='#9aa1b1';g.font='12px sans-serif';
+  if(!done.length){g.fillText('決済した記録がたまるとグラフになります',12,H/2);return}
+  let cum=0;const pts=[0,...done.map(t=>cum+=pl(t))];
+  const mn=Math.min(0,...pts),mx=Math.max(0,...pts),pad=(mx-mn)*.1||50,lo=mn-pad,hi=mx+pad;
+  const L=48,R=10,T=10,B=24,x=i=>L+(W-L-R)*i/Math.max(1,pts.length-1),y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
+  g.strokeStyle='#2a2f3a';g.lineWidth=1;
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g.beginPath();g.moveTo(L,y(v));g.lineTo(W-R,y(v));g.stroke();g.fillText(usd(Math.round(v)),2,y(v)+4)}
+  g.strokeStyle='#4b5263';g.setLineDash([4,4]);g.beginPath();g.moveTo(L,y(0));g.lineTo(W-R,y(0));g.stroke();g.setLineDash([]);
+  g.lineWidth=2.2;g.strokeStyle=cum>=0?'#3ecf8e':'#ff6b6b';g.beginPath();pts.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.stroke();
+  done.forEach((t,i)=>{const e=evaluate(t);g.fillStyle={A:'#3ecf8e',B:'#5aa9ff',C:'#f5b942',D:'#ff6b6b'}[e.grade];g.beginPath();g.arc(x(i+1),y(pts[i+1]),3.5,0,7);g.fill()});
+  g.fillStyle='#9aa1b1';g.fillText('点の色＝採点ランク',L,H-6);
+}
+let calM=new Date();calM.setDate(1);
+$('#calPrev').onclick=()=>{calM.setMonth(calM.getMonth()-1);renderCal()};
+$('#calNext').onclick=()=>{calM.setMonth(calM.getMonth()+1);renderCal()};
+function renderCal(){
+  const y=calM.getFullYear(),m=calM.getMonth();$('#calTitle').textContent=`${y}年${m+1}月`;
+  const byDay={};trades.forEach(t=>{if(!t.dt)return;const k=t.dt.slice(0,10);(byDay[k]??=[]).push(t)});
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();const today=new Date();
+  let h='日月火水木金土'.split('').map(d=>`<div class="h">${d}</div>`).join('');
+  for(let i=0;i<first;i++)h+='<div class="d x"></div>';
+  let mSum=0;
+  for(let d=1;d<=days;d++){
+    const k=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const a=byDay[k]||[];
+    const s=a.reduce((acc,t)=>acc+(pl(t)||0),0);mSum+=s;
+    const isT=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
+    h+=`<div class="d${a.length?' has':''}${isT?' today':''}" data-day="${k}" style="${a.length?`background:${s>0?'rgba(62,207,142,.16)':s<0?'rgba(255,107,107,.16)':'var(--panel2)'}`:''}">${d}${a.length?`<span class="pl ${s>0?'up':s<0?'down':''}">${usd(s)}</span><span>${a.length}回</span>`:''}</div>`;
+  }
+  $('#cal').innerHTML=h;
+  $('#calTitle').innerHTML=`${y}年${m+1}月　<span class="${mSum>0?'up':mSum<0?'down':''}" style="font-size:13px">${usd(mSum)}</span>`;
+}
+$('#cal').addEventListener('click',e=>{const d=e.target.closest('.d.has');if(!d)return;const a=trades.filter(t=>t.dt&&t.dt.startsWith(d.dataset.day));if(a.length===1)openDetail(a[0].id);else{go('list');renderList();toast(`${d.dataset.day} は${a.length}件`)}});
+
+/* ---------------- 設定 ---------------- */
+function fillSet(){$('#s-maxLoss').value=S.maxLoss;$('#s-minRR').value=S.minRR;$('#s-ai').value=S.ai;$('#s-model').value=S.model;$('#s-key').value=S.key;
+  $('#s-model').placeholder=S.ai==='claude'?'claude-sonnet-5-5':S.ai==='openai'?'gpt-4o-mini':'（使いません）'}
+['#s-maxLoss','#s-minRR','#s-ai','#s-model','#s-key'].forEach(s=>$(s).addEventListener('change',()=>{
+  S.maxLoss=+$('#s-maxLoss').value||200;S.minRR=+$('#s-minRR').value||1.5;S.ai=$('#s-ai').value;S.model=$('#s-model').value.trim();S.key=$('#s-key').value.trim();saveSet();fillSet();update();toast('保存しました')}));
+$('#btnExport').onclick=async()=>{
+  const imgs={};for(const t of trades){const a=await imgGet(t.id);if(a.length)imgs[t.id]=a}
+  const blob=new Blob([JSON.stringify({app:'entrylog',v:1,exported:new Date().toISOString(),trades,imgs,settings:{maxLoss:S.maxLoss,minRR:S.minRR}})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`entrylog_${new Date().toISOString().slice(0,10)}.json`;a.click();
+};
+$('#btnImport').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.trades))throw 0;
+    if(!confirm(`${j.trades.length}件を読み込みます。同じIDの記録は上書きされます。よろしいですか？`))return;
+    const map=new Map(trades.map(t=>[t.id,t]));j.trades.forEach(t=>map.set(t.id,t));trades=[...map.values()];saveTrades();
+    for(const [id,a] of Object.entries(j.imgs||{}))await imgPut(id,a);
+    renderAll();toast('読み込みました');
+  }catch{toast('読み込めないファイルです')}
+  e.target.value='';
+};
+$('#btnWipe').onclick=async()=>{if(!confirm('すべての記録と画像を消します。元に戻せません。本当によいですか？'))return;for(const t of trades)await imgPut(t.id,[]);trades=[];saveTrades();renderAll();toast('消しました')};
+
+/* ---------------- 共通 ---------------- */
+function go(v){$$('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#hdrHint').textContent={new:'エントリーと根拠を記録',list:`${trades.length}件の記録`,stats:'順張り・逆張りの成績',set:'ルールとAI'}[v];
+  if(v==='list')renderList();if(v==='stats')renderStats();if(v==='set')fillSet()}
+$$('nav.tabs button').forEach(b=>b.onclick=()=>{go(b.dataset.v);scrollTo(0,0)});
+function renderAll(){renderList();renderStats();update()}
+let tt;function toast(s){const el=$('#toast');el.textContent=s;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
+addEventListener('resize',()=>{if($('#v-stats').classList.contains('on'))drawChart()});
+
+fillForm();go('new');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
